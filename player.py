@@ -63,7 +63,7 @@ class Player:
             self.health -= amount
             if self.health < 0:
                 self.health = 0
-            self.damage_cooldown = 30  # 30 frames = 0.5 seconds at 60 FPS
+            self.damage_cooldown = config.PLAYER_DAMAGE_COOLDOWN_FRAMES
     
     def is_alive(self):
         """Check if player is still alive.
