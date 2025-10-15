@@ -22,6 +22,8 @@ class Player:
         self.health = config.PLAYER_MAX_HEALTH
         self.max_health = config.PLAYER_MAX_HEALTH
         self.damage_cooldown = 0  # Cooldown timer for taking damage
+        self.sprite = None  # Can be set to a pygame.Surface for sprite rendering
+        self.weapon = None  # Current weapon (set externally)
         
     def move(self, keys, screen_width, screen_height):
         """Move the player based on keyboard input.
@@ -79,7 +81,19 @@ class Player:
         Args:
             screen: pygame surface to draw on
         """
-        pygame.draw.rect(screen, self.color, (self.x, self.y, self.size, self.size))
+        if self.sprite:
+            # Draw sprite if available
+            sprite_rect = self.sprite.get_rect(topleft=(self.x, self.y))
+            screen.blit(self.sprite, sprite_rect)
+        else:
+            # Draw colored rectangle
+            pygame.draw.rect(screen, self.color, (self.x, self.y, self.size, self.size))
+        
+        # Draw weapon (if any)
+        if self.weapon:
+            player_center_x = self.x + self.size // 2
+            player_center_y = self.y + self.size // 2
+            self.weapon.draw(screen, player_center_x, player_center_y)
         
         # Draw health bar above player
         bar_width = self.size
