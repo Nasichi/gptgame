@@ -89,7 +89,7 @@ class Game:
             
             # Check collision with player
             if enemy.get_rect().colliderect(self.player.get_rect()):
-                self.player.take_damage(1)  # Damage per frame
+                self.player.take_damage(5)  # 5 damage per hit (with cooldown)
         
         # Update projectiles
         for projectile in self.projectiles[:]:

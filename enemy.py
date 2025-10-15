@@ -87,6 +87,8 @@ class Enemy:
             amount: Damage amount to subtract from health
         """
         self.health -= amount
+        if self.health < 0:
+            self.health = 0
     
     def is_alive(self):
         """Check if enemy is still alive.

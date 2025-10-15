@@ -21,6 +21,7 @@ class Player:
         self.color = config.PLAYER_COLOR
         self.health = config.PLAYER_MAX_HEALTH
         self.max_health = config.PLAYER_MAX_HEALTH
+        self.damage_cooldown = 0  # Cooldown timer for taking damage
         
     def move(self, keys, screen_width, screen_height):
         """Move the player based on keyboard input.
@@ -39,6 +40,10 @@ class Player:
             self.x -= self.speed
         if keys[pygame.K_d] and self.x < screen_width - self.size:
             self.x += self.speed
+        
+        # Update damage cooldown
+        if self.damage_cooldown > 0:
+            self.damage_cooldown -= 1
     
     def get_rect(self):
         """Get the player's rectangle for collision detection.
@@ -54,9 +59,11 @@ class Player:
         Args:
             amount: Damage amount to subtract from health
         """
-        self.health -= amount
-        if self.health < 0:
-            self.health = 0
+        if self.damage_cooldown <= 0:
+            self.health -= amount
+            if self.health < 0:
+                self.health = 0
+            self.damage_cooldown = 30  # 30 frames = 0.5 seconds at 60 FPS
     
     def is_alive(self):
         """Check if player is still alive.
