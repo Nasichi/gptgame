@@ -5,7 +5,7 @@ A modular 2D top-down shooter game built with Pygame.
 ## Features
 
 - **WASD Movement**: Control your character with keyboard
-- **Multiple Weapons**: Switch between Gun (ranged) and Sword (melee)
+- **Weapon System**: Switch between Gun (ranged) and Sword (melee)
   - Gun: Fires projectiles at range
   - Sword: Powerful melee attacks in a wide arc
 - **Enemy Variety**: Three distinct enemy types with different stats:
