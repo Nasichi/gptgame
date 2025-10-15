@@ -37,3 +37,7 @@ PROJECTILE_DAMAGE = 10
 # Game settings
 SCORE_PER_KILL = 10
 PLAYER_DAMAGE_COOLDOWN_FRAMES = 30  # 0.5 seconds at 60 FPS
+
+# Shooting settings
+# Cooldown between shots when holding down the mouse button (in milliseconds)
+PLAYER_SHOOT_COOLDOWN_MS = 150
