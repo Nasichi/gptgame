@@ -6,6 +6,7 @@ import config
 from player import Player
 from enemy import spawn_enemy
 from projectile import Projectile
+from weapon import Gun, Sword
 
 
 class Game:
@@ -36,6 +37,7 @@ class Game:
         # Game objects
         self.enemies = []
         self.projectiles = []
+        self.sword_swings = []  # Active sword swings
 
         # Enemy spawning
         self.enemy_spawn_timer = 0
@@ -43,6 +45,12 @@ class Game:
         # Font for UI
         self.font = pygame.font.Font(None, 36)
         self.small_font = pygame.font.Font(None, 24)
+
+        # Weapons
+        self.gun = Gun()
+        self.sword = Sword()
+        self.current_weapon = self.gun  # Start with gun
+        self.player.weapon = self.current_weapon
 
         # Shooting state
         self.shooting = False
@@ -54,13 +62,12 @@ class Game:
             if event.type == pygame.QUIT:
                 self.running = False
 
-            # Mouse click/hold to shoot
+            # Mouse click/hold to attack
             elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                 if not self.game_over:
                     self.shooting = True
-                    # Fire immediately on press
-                    self.fire_projectile()
-                    self.shoot_cooldown_timer = 0
+                    # Attack immediately on press
+                    self.fire_weapon()
             elif event.type == pygame.MOUSEBUTTONUP and event.button == 1:
                 self.shooting = False
 
@@ -68,6 +75,16 @@ class Game:
             elif event.type == pygame.KEYDOWN and event.key == pygame.K_r:
                 if self.game_over:
                     self.reset_game()
+            
+            # Weapon switching
+            elif event.type == pygame.KEYDOWN and event.key == pygame.K_1:
+                if not self.game_over:
+                    self.current_weapon = self.gun
+                    self.player.weapon = self.current_weapon
+            elif event.type == pygame.KEYDOWN and event.key == pygame.K_2:
+                if not self.game_over:
+                    self.current_weapon = self.sword
+                    self.player.weapon = self.current_weapon
 
     def update(self):
         """Update game state."""
@@ -82,6 +99,10 @@ class Game:
 
         # Update player
         self.player.move(keys, config.SCREEN_WIDTH, config.SCREEN_HEIGHT)
+        
+        # Update weapons
+        self.gun.update(dt_ms)
+        self.sword.update(dt_ms)
 
         # Spawn enemies
         self.enemy_spawn_timer += dt_ms
@@ -123,6 +144,27 @@ class Game:
                         self.enemies.remove(enemy)
                         self.score += config.SCORE_PER_KILL
                     break
+        
+        # Update sword swings
+        for swing in self.sword_swings[:]:
+            swing.update(dt_ms)
+            
+            # Remove if no longer active
+            if not swing.is_active():
+                self.sword_swings.remove(swing)
+                continue
+            
+            # Check collision with enemies
+            for enemy in self.enemies[:]:
+                enemy_id = id(enemy)
+                if enemy_id not in swing.hit_enemies and swing.check_hit(enemy.get_rect()):
+                    enemy.take_damage(swing.damage)
+                    swing.hit_enemies.add(enemy_id)
+                    
+                    # Remove dead enemies
+                    if not enemy.is_alive():
+                        self.enemies.remove(enemy)
+                        self.score += config.SCORE_PER_KILL
 
         # Check if player is dead
         if not self.player.is_alive():
@@ -131,10 +173,7 @@ class Game:
 
         # Handle auto-fire when holding mouse button
         if self.shooting and not self.game_over:
-            self.shoot_cooldown_timer += dt_ms
-            if self.shoot_cooldown_timer >= config.PLAYER_SHOOT_COOLDOWN_MS:
-                self.fire_projectile()
-                self.shoot_cooldown_timer = 0
+            self.fire_weapon()
 
     def draw(self):
         """Draw everything on screen."""
@@ -152,6 +191,8 @@ class Game:
             # Draw projectiles
             for projectile in self.projectiles:
                 projectile.draw(self.screen)
+            
+            # Note: Sword swings are drawn as part of the player weapon in player.draw()
 
             # Draw UI
             self.draw_ui()
@@ -180,12 +221,18 @@ class Game:
         )
         self.screen.blit(enemy_text, (10, 75))
 
+        # Current weapon
+        weapon_name = "Gun" if isinstance(self.current_weapon, Gun) else "Sword"
+        weapon_text = self.small_font.render(f"Weapon: {weapon_name}", True, config.WHITE)
+        self.screen.blit(weapon_text, (10, 100))
+        
         # Instructions
         instructions = [
             "WASD - Move",
-            "Mouse Click - Shoot",
+            "Mouse Click - Attack",
+            "1 - Gun  2 - Sword",
         ]
-        y_offset = config.SCREEN_HEIGHT - 60
+        y_offset = config.SCREEN_HEIGHT - 85
         for instruction in instructions:
             text = self.small_font.render(instruction, True, config.GRAY)
             self.screen.blit(text, (10, y_offset))
@@ -223,9 +270,16 @@ class Game:
             config.SCREEN_WIDTH // 2 - config.PLAYER_SIZE // 2,
             config.SCREEN_HEIGHT // 2 - config.PLAYER_SIZE // 2,
         )
+        
+        # Reset weapons
+        self.gun = Gun()
+        self.sword = Sword()
+        self.current_weapon = self.gun
+        self.player.weapon = self.current_weapon
 
         self.enemies = []
         self.projectiles = []
+        self.sword_swings = []
         self.enemy_spawn_timer = 0
         self.shooting = False
         self.shoot_cooldown_timer = 0
@@ -241,13 +295,19 @@ class Game:
         pygame.quit()
         sys.exit()
 
-    def fire_projectile(self):
-        """Helper method to spawn projectiles from the player towards mouse."""
+    def fire_weapon(self):
+        """Helper method to use current weapon towards mouse."""
         mouse_x, mouse_y = pygame.mouse.get_pos()
         player_center_x = self.player.x + self.player.size // 2
         player_center_y = self.player.y + self.player.size // 2
-        projectile = Projectile(player_center_x, player_center_y, mouse_x, mouse_y)
-        self.projectiles.append(projectile)
+        
+        result = self.current_weapon.attack(player_center_x, player_center_y, mouse_x, mouse_y)
+        
+        if result:
+            if isinstance(result, Projectile):
+                self.projectiles.append(result)
+            else:  # SwordSwing
+                self.sword_swings.append(result)
 
 
 def main():
